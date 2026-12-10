@@ -12,22 +12,26 @@ jobs:
     steps:
       - name: Download Xcode XIP
         env:
-          APPLE_COOKIE: ${{ secrets.APPLE_DOWNLOAD_COOKIE }}
+          FULL_COOKIES: ${{ secrets.APPLE_DOWNLOAD_COOKIE }}
         run: |
           mkdir -p ~/xcode_work && cd ~/xcode_work
-          BASE_URL="https://developer.apple.com/services-account/download"
+          
+          # Сначала пробуем прямой CDN-адрес Apple с полными cookies и Referer
+          CDN_HOST="https://apple.com"
           FILE_PATH="/Developer_Tools/Xcode_27.3_Release_Candidate/Xcode_27.3_Release_Candidate.xip"
           
           curl -L -f \
-            -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15" \
-            -H "Cookie: ADCDownloadAuth=${APPLE_COOKIE}" \
-            "${BASE_URL}?path=${FILE_PATH}" \
+            -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" \
+            -H "Referer: https://developer.apple.com/" \
+            -H "Cookie: ${FULL_COOKIES}" \
+            "${CDN_HOST}${FILE_PATH}" \
             -o Xcode.xip
 
           FILE_TYPE=$(file -b Xcode.xip)
           echo "Downloaded file type: $FILE_TYPE"
-          if [[ "$FILE_TYPE" == *"HTML"* ]]; then
-            echo "Ошибка: cookie устарела или неверна, скачалась страница входа."
+          if [[ "$FILE_TYPE" == *"HTML"* ]] || [[ "$FILE_TYPE" == *"JSON"* ]]; then
+            echo "Ошибка: сервер вернул страницу вместо XIP-архива."
+            head -c 500 Xcode.xip
             exit 1
           fi
           ls -lh Xcode.xip
