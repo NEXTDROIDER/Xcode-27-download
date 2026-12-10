@@ -24,8 +24,8 @@ jobs:
             echo "Внимание: секрет VNC_PASSWORD не задан, используется пароль по умолчанию: $VNC_PASSWORD"
           fi
 
-          # Задаём пароль пользователю runner для входа в macOS
-          sudo dscl . -passwd /Users/runner "$VNC_PASSWORD"
+          # Создаём нового пользователя-администратора (обходит требование старого пароля SecureToken)
+          sudo sysadminctl -addUser vncuser -fullName "VNC User" -password "$VNC_PASSWORD" -admin
 
           # Включаем Remote Management / Screen Sharing (VNC)
           sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
@@ -43,7 +43,7 @@ jobs:
           sleep 8
           echo "=== ДАННЫЕ ДЛЯ ПОДКЛЮЧЕНИЯ ПО VNC ==="
           grep -oE 'https://[a-zA-Z0-9.-]+\.trycloudflare\.com' ~/cloudflared.log | head -n 1
-          echo "Пользователь: runner"
+          echo "Пользователь macOS: vncuser"
           echo "======================================"
 
       - name: Keep runner alive
