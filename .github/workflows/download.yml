@@ -15,16 +15,19 @@ jobs:
           FULL_COOKIES: ${{ secrets.APPLE_DOWNLOAD_COOKIE }}
         run: |
           mkdir -p ~/xcode_work && cd ~/xcode_work
-          
-          # Сначала пробуем прямой CDN-адрес Apple с полными cookies и Referer
-          CDN_HOST="https://apple.com"
+
+          SUB="download"
+          DOMAIN="developer.apple.com"
           FILE_PATH="/Developer_Tools/Xcode_27.3_Release_Candidate/Xcode_27.3_Release_Candidate.xip"
-          
+          TARGET_URL="https://${SUB}.${DOMAIN}${FILE_PATH}"
+
+          echo "Downloading from: $TARGET_URL"
+
           curl -L -f \
             -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" \
             -H "Referer: https://developer.apple.com/" \
             -H "Cookie: ${FULL_COOKIES}" \
-            "${CDN_HOST}${FILE_PATH}" \
+            "$TARGET_URL" \
             -o Xcode.xip
 
           FILE_TYPE=$(file -b Xcode.xip)
