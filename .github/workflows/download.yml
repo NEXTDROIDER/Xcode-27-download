@@ -1,0 +1,54 @@
+name: Download Xcode XIP and Convert to ZIP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  convert:
+    runs-on: macos-15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Free up disk space
+        run: |
+          df -h
+          sudo rm -rf /Applications/Xcode_*.app || true
+          sudo rm -rf /Users/runner/hostedtoolcache || true
+          sudo rm -rf /usr/local/lib/android || true
+          sudo rm -rf /usr/local/share/dotnet || true
+          df -h
+
+      - name: Download Xcode XIP via Apple Cookie
+        env:
+          # Скопируйте значение cookie ADCDownloadAuth из браузера после входа на developer.apple.com
+          APPLE_COOKIE: ${{ secrets.APPLE_DOWNLOAD_COOKIE }}
+        run: |
+          mkdir -p ~/xcode_work && cd ~/xcode_work
+          curl -L -f \
+            -H "Cookie: ADCDownloadAuth=${APPLE_COOKIE}" \
+            "https://developer.apple.com/services-account/download?path=/Developer_Tools/Xcode_27.3_Release_Candidate/Xcode_27.3_Release_Candidate.xip" \
+            -o Xcode.xip
+          ls -lh Xcode.xip
+
+      - name: Extract XIP
+        run: |
+          cd ~/xcode_work
+          xip -x Xcode.xip
+          rm -f Xcode.xip
+          ls -la
+
+      - name: Compress to ZIP (split into 1.9GB parts for GitHub Release)
+        run: |
+          cd ~/xcode_work
+          # Обычный zip без сжатия (-0) работает в разы быстрее для уже сжатых ресурсов Xcode
+          zip -r -0 -s 1900m Xcode_27.3_RC.zip Xcode*.app
+          rm -rf Xcode*.app
+          ls -lh Xcode_27.3_RC.*
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: xcode-27.3-rc-${{ github.run_number }}
+          name: Xcode 27.3 RC (ZIP parts)
+          files: ~/xcode_work/Xcode_27.3_RC.*
