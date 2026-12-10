@@ -15,10 +15,13 @@ jobs:
           APPLE_COOKIE: ${{ secrets.APPLE_DOWNLOAD_COOKIE }}
         run: |
           mkdir -p ~/xcode_work && cd ~/xcode_work
+          BASE_URL="https://developer.apple.com/services-account/download"
+          FILE_PATH="/Developer_Tools/Xcode_27.3_Release_Candidate/Xcode_27.3_Release_Candidate.xip"
+          
           curl -L -f \
             -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15" \
             -H "Cookie: ADCDownloadAuth=${APPLE_COOKIE}" \
-            "https://apple.com" \
+            "${BASE_URL}?path=${FILE_PATH}" \
             -o Xcode.xip
 
           FILE_TYPE=$(file -b Xcode.xip)
