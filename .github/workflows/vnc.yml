@@ -1,0 +1,53 @@
+name: macOS VNC Session
+
+on:
+  workflow_dispatch:
+    inputs:
+      session_minutes:
+        description: 'Время работы сессии (в минутах, макс. 360)'
+        required: true
+        default: '180'
+        type: string
+
+jobs:
+  vnc:
+    runs-on: macos-15
+    timeout-minutes: 360
+
+    steps:
+      - name: Enable macOS VNC (Screen Sharing)
+        env:
+          VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+        run: |
+          if [ -z "$VNC_PASSWORD" ]; then
+            VNC_PASSWORD="runner1234"
+            echo "Внимание: секрет VNC_PASSWORD не задан, используется пароль по умолчанию: $VNC_PASSWORD"
+          fi
+
+          # Задаём пароль пользователю runner для входа в macOS
+          sudo dscl . -passwd /Users/runner "$VNC_PASSWORD"
+
+          # Включаем Remote Management / Screen Sharing (VNC)
+          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
+            -activate \
+            -configure \
+            -access -on \
+            -clientopts -setvnclegacy -vnclegacy yes \
+            -clientopts -setvncpw -vncpw "$VNC_PASSWORD" \
+            -restart -agent -privs -all
+
+      - name: Install and start Cloudflare Tunnel for VNC (port 5900)
+        run: |
+          brew install cloudflared
+          nohup cloudflared tunnel --url tcp://localhost:5900 > ~/cloudflared.log 2>&1 &
+          sleep 8
+          echo "=== ДАННЫЕ ДЛЯ ПОДКЛЮЧЕНИЯ ПО VNC ==="
+          grep -oE 'https://[a-zA-Z0-9.-]+\.trycloudflare\.com' ~/cloudflared.log | head -n 1
+          echo "Пользователь: runner"
+          echo "======================================"
+
+      - name: Keep runner alive
+        run: |
+          MINUTES=${{ github.event.inputs.session_minutes }}
+          echo "VNC-сессия активна на $MINUTES минут..."
+          sleep $((MINUTES * 60))
